@@ -1,0 +1,6 @@
+# Registration / legal documents — never publish these
+AA080826061664T_RC17082026.pdf
+*.pdf
+
+# macOS
+.DS_Store
