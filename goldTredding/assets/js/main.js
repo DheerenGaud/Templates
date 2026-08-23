@@ -141,16 +141,14 @@
   /* Purity ratios, matching the ones the API itself uses. Gold ratios are
      relative to the gold spot price, silver ratios to the silver spot. */
   var TROY_OZ_G = 31.1034768;
-  var METAL_SPEC = {
-    GOLD_24K:   { spot: "goldUsdOz",      ratio: 1 },
-    GOLD_22K:   { spot: "goldUsdOz",      ratio: 22 / 24 },
-    GOLD_18K:   { spot: "goldUsdOz",      ratio: 18 / 24 },
-    GOLD_14K:   { spot: "goldUsdOz",      ratio: 14 / 24 },
-    GOLD_10K:   { spot: "goldUsdOz",      ratio: 10 / 24 },
-    SILVER_999: { spot: "silverUsdOz",    ratio: 0.999 },
-    SILVER_925: { spot: "silverUsdOz",    ratio: 0.925 },
-    PLATINUM_PT950: { spot: "platinumUsdOz", ratio: 0.95 },
-    PLATINUM_PT900: { spot: "platinumUsdOz", ratio: 0.90 },
+
+  /* Which spot price each metal is priced from. The purity ratio itself
+     comes from rates.localise.purity so it can be tuned per market. */
+  var METAL_SPOT = {
+    GOLD_24K: "goldUsdOz", GOLD_22K: "goldUsdOz", GOLD_18K: "goldUsdOz",
+    GOLD_14K: "goldUsdOz", GOLD_10K: "goldUsdOz",
+    SILVER_999: "silverUsdOz", SILVER_925: "silverUsdOz",
+    PLATINUM_PT950: "platinumUsdOz", PLATINUM_PT900: "platinumUsdOz",
   };
 
   /* The API's ?region= parameter applies a regional tax multiplier but does
@@ -170,11 +168,13 @@
     var mult = typeof cfg.multiplier === "number" ? cfg.multiplier : 1;
     var metals = {};
 
+    var purity = cfg.purity || {};
+
     S.rates.show.forEach(function (item) {
-      var spec = METAL_SPEC[item.key];
-      var usdOz = spec && spot[spec.spot];
-      if (!usdOz) return;
-      metals[item.key] = (usdOz / TROY_OZ_G) * fx * mult * spec.ratio;
+      var usdOz = spot[METAL_SPOT[item.key]];
+      var ratio = purity[item.key];
+      if (!usdOz || ratio == null) return;
+      metals[item.key] = (usdOz / TROY_OZ_G) * fx * mult * ratio;
     });
 
     if (!Object.keys(metals).length) return null;
@@ -214,7 +214,10 @@
     });
   }
 
+  var currentRates = null;
+
   function renderRates(data) {
+    currentRates = data;
     var currency = data.currency || "NPR";
     var unit = (data.unit || "per_gram") === "per_gram" ? "per gram" : data.unit;
 
@@ -245,6 +248,8 @@
         pill.hidden = true;
       }
     }
+
+    if (typeof quote.recalc === "function") quote.recalc();
 
     /* timestamp */
     var stamp = $("#rate-updated");
@@ -297,6 +302,79 @@
         console.warn("[rates]", err);
         ratesError();
       });
+  }
+
+  /* ---------- quick quotation calculator ---------- */
+  function quote() {
+    var root = $("#quote");
+    if (!root) return;
+
+    var gramsInput = $("#q-grams");
+    var tabs = $("#q-purity");
+    var selected = S.quote.defaultPurity;
+
+    /* purity buttons, built from config */
+    S.quote.purities.forEach(function (key) {
+      var item = S.rates.show.filter(function (r) { return r.key === key; })[0];
+      if (!item) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "purity-tab" + (key === selected ? " active" : "");
+      b.dataset.key = key;
+      b.textContent = item.label;
+      b.setAttribute("aria-pressed", String(key === selected));
+      tabs.appendChild(b);
+    });
+
+    function recalc() {
+      var grams = parseFloat(gramsInput.value);
+      var rate = currentRates && currentRates.metals
+                 && currentRates.metals[selected];
+      var currency = (currentRates && currentRates.currency) || "INR";
+
+      var basicEl = $("#q-basic"), feeEl = $("#q-fee"), totalEl = $("#q-total");
+      var rateEl = $("#q-rate");
+
+      if (rateEl) {
+        rateEl.textContent = rate ? money(rate, currency) + " / gram" : "—";
+      }
+
+      if (!grams || grams <= 0 || !rate) {
+        basicEl.textContent = "—";
+        feeEl.textContent = "—";
+        totalEl.textContent = "—";
+        root.classList.remove("has-value");
+        return;
+      }
+
+      var pct = Number(S.policy.transactionFeePct) || 0;
+      var basic = grams * rate;
+      var fee = basic * (pct / 100);
+
+      basicEl.textContent = money(basic, currency);
+      feeEl.textContent = "− " + money(fee, currency);
+      totalEl.textContent = money(basic - fee, currency);
+      root.classList.add("has-value");
+    }
+
+    tabs.addEventListener("click", function (e) {
+      var btn = e.target.closest(".purity-tab");
+      if (!btn) return;
+      selected = btn.dataset.key;
+      $$(".purity-tab", tabs).forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      recalc();
+    });
+
+    gramsInput.addEventListener("input", recalc);
+
+    /* re-run whenever fresh rates land */
+    root.addEventListener("rates:updated", recalc);
+    quote.recalc = recalc;
+    recalc();
   }
 
   /* ---------- lead form ---------- */
@@ -386,6 +464,7 @@
     hydrate();
     header();
     buildRateCards();
+    quote();
     loadRates();
     form();
     reveal();

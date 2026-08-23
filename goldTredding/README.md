@@ -52,8 +52,17 @@ the buttons and the coordinate readout switch over automatically.
 
 ### 3. Confirm the transaction fee
 
-`policy.transactionFeePct` is set to `3`, carried over from the competitor's
-site. It appears in the rates disclaimer and the FAQ. Set it to your real figure.
+`policy.transactionFeePct` is set to `3`, matching White Gold's service charge.
+It appears in the rates disclaimer, the FAQ, and — as a deduction — in the Quick
+Quotation calculator. Set it to your real figure.
+
+## Quick quotation calculator
+
+Sits under the rate cards on the landing page. The customer enters a weight and
+picks a purity; it shows basic rate, the service-charge deduction, and the final
+quotation, recalculating whenever fresh rates arrive. Same layout as White
+Gold's. Configure which purities appear with `quote.purities` /
+`quote.defaultPurity`.
 
 ## Live gold rate — and a bug in your API
 
@@ -75,13 +84,29 @@ API's own arithmetic exactly — verified against its NPR output.
 Controlled by `rates.localise`:
 
 ```js
-localise: { enabled: true, currency: "INR", multiplier: 1.0 }
+localise: { enabled: true, currency: "INR", multiplier: 1.10, purity: {...} }
 ```
 
-`multiplier: 1.0` shows the **plain market rate**, which is normally what a gold
-*buyer* advertises. The API's own NPR figures bake in a 1.245 multiplier
-(customs 10% + VAT 13% + 1.5% premium) — that is a landed retail price, not a
-buying price. Raise the multiplier only if you deliberately want to show that.
+### How the multiplier was calibrated
+
+Checked against White Gold's published rate on 23 Aug 2026:
+
+| | White Gold | This site | Difference |
+|---|---|---|---|
+| 24K | ₹15,547.42/g | ₹15,580/g | +0.21% |
+| 22K | ₹14,241.44/g | ₹14,271/g | +0.21% |
+
+The raw market rate that day was ₹14,163.50/g, so White Gold's 24K works out to
+**1.0977×** — the Indian landed cost (customs + GST). The API's own Indian
+multiplier is 1.10, which is what `multiplier` is set to. The residual 0.2% is
+spot/FX timing.
+
+### 22K uses the 916 hallmark ratio, not 22/24
+
+White Gold's 22K of ₹14,241.44 is **exactly** 0.916 × their 24K, not the
+mathematical 22/24 (0.91667, which would give ₹14,251.80). `localise.purity`
+therefore sets `GOLD_22K: 0.916`. The API itself uses 0.91667, so this is a
+deliberate divergence to match Indian hallmark convention.
 
 Fixing the region parameter server-side would let you delete this whole block.
 

@@ -159,6 +159,50 @@
 
     <div class="rate-grid reveal" id="rate-grid"></div>
 
+    <!-- quick quotation calculator -->
+    <div class="quote-card reveal" id="quote">
+      <div class="quote-form">
+        <h3>Quick quotation</h3>
+        <p class="quote-lede">Enter the weight and purity to see roughly what
+           your gold is worth at today's rate.</p>
+
+        <div class="field">
+          <label for="q-grams">Quantity (in grams)</label>
+          <input id="q-grams" type="number" min="0" step="0.1"
+                 placeholder="e.g. 25" inputmode="decimal" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label id="q-purity-label">Purity</label>
+          <div class="purity-tabs" id="q-purity" role="group"
+               aria-labelledby="q-purity-label"></div>
+        </div>
+
+        <p class="quote-rate">Rate applied: <strong id="q-rate">—</strong></p>
+      </div>
+
+      <div class="quote-breakdown">
+        <div class="quote-row">
+          <span class="k">Basic rate</span>
+          <span class="v" id="q-basic">—</span>
+        </div>
+        <div class="quote-row">
+          <span class="k"><span data-bind="policy.fee">3%</span> service charge</span>
+          <span class="v neg" id="q-fee">—</span>
+        </div>
+        <div class="quote-row total">
+          <span class="k">Final quotation</span>
+          <span class="v" id="q-total">—</span>
+        </div>
+
+        <p class="quote-note">
+          An estimate only. Your actual quotation is set by the tested purity
+          and weight measured at our branch.
+        </p>
+        <a class="btn btn-gold btn-block" href="#lead">Get an Exact Valuation</a>
+      </div>
+    </div>
+
     <p class="rates-disclaimer reveal">
       Rates are indicative, quoted per gram and refreshed automatically through
       the day. Your final quotation depends on the tested purity and weight of

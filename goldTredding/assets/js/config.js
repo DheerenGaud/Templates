@@ -61,10 +61,25 @@ window.SITE = {
     localise: {
       enabled: true,
       currency: "INR",
-      /* 1.0 = the plain market rate. As a gold BUYER this is usually what
-         you want to display. Raise it only if you intend to advertise a
-         landed/retail price instead.                                   */
-      multiplier: 1.0,                                       // ←EDIT — confirm
+      /* Landed-cost multiplier (customs + GST) applied to the raw market
+         rate. Calibrated against White Gold's published rate on
+         23 Aug 2026: their 24K was Rs.15,547.42/g against a raw market
+         rate of Rs.14,163.50/g, a factor of 1.0977. The API's own Indian
+         multiplier is 1.10. At 1.10 we land within 0.21% of them.      */
+      multiplier: 1.10,                                      // ←EDIT — confirm
+
+      /* Purity ratios against the 24K rate. Note 22K uses the 916
+         hallmark figure (0.916), NOT the mathematical 22/24 (0.91667).
+         White Gold's 22K of Rs.14,241.44 is exactly 0.916 x their 24K.  */
+      purity: {
+        GOLD_24K: 1,
+        GOLD_22K: 0.916,
+        GOLD_18K: 0.75,
+        GOLD_14K: 14 / 24,
+        GOLD_10K: 10 / 24,
+        SILVER_999: 0.999,
+        SILVER_925: 0.925,
+      },
     },
 
     /* Shown if the live fetch fails (the API has not enabled CORS yet).
@@ -73,14 +88,14 @@ window.SITE = {
       currency: "INR",
       unit: "per_gram",
       metals: {
-        GOLD_24K: 14163, GOLD_22K: 12983, GOLD_18K: 10622,
-        GOLD_14K: 8262,  SILVER_999: 212,
+        GOLD_24K: 15580, GOLD_22K: 14271, GOLD_18K: 11685,
+        GOLD_14K: 9088,  SILVER_999: 234,
       },
     },
 
     show: [
       { key: "GOLD_24K",  label: "24K Gold",  note: "999 purity", featured: true },
-      { key: "GOLD_22K",  label: "22K Gold",  note: "916 purity", featured: true },
+      { key: "GOLD_22K",  label: "22K Hallmark", note: "916 purity", featured: true },
       { key: "GOLD_18K",  label: "18K Gold",  note: "750 purity" },
       { key: "GOLD_14K",  label: "14K Gold",  note: "585 purity" },
       { key: "SILVER_999", label: "Silver",   note: "999 purity" },
@@ -89,7 +104,17 @@ window.SITE = {
 
   /* ---------- Your policy ---------- */
   policy: {
+    /* Deducted from the basic rate in the Quick Quotation calculator.
+       White Gold charges 3%.                                          */
     transactionFeePct: 3,                                    // ←EDIT — confirm
+  },
+
+  /* ---------- Quick quotation calculator ----------
+     Which purities the customer can pick from, in order. Keys must
+     appear in rates.show.                                             */
+  quote: {
+    purities: ["GOLD_24K", "GOLD_22K", "GOLD_18K"],
+    defaultPurity: "GOLD_22K",
   },
 
   /* ---------- Lead form ----------
